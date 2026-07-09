@@ -4,12 +4,14 @@ project(kortex_driver)
 add_compile_options(-std=c++11)
 add_definitions(-D_OS_UNIX)
 
-option(USE_CONAN "Use the Conan package manager to automatically fetch the Kortex API" ON)
+option(USE_CONAN "Use the Conan package manager to automatically fetch the Kortex API" OFF)
 
 if(NOT CONAN_TARGET_PLATFORM)
   set(CONAN_TARGET_PLATFORM "x86")
 endif()
-message("CONAN_TARGET_PLATFORM is ${CONAN_TARGET_PLATFORM}")
+if(USE_CONAN)
+  message("CONAN_TARGET_PLATFORM is ${CONAN_TARGET_PLATFORM}")
+endif()
 
 # Explicitely specify the build type in case the user did not do it
 if(NOT CMAKE_BUILD_TYPE)
