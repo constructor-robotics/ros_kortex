@@ -2,7 +2,6 @@
 cmake_minimum_required(VERSION 3.0.2)
 project(kortex_examples)
 
-add_compile_options(-std=c++11)
 add_definitions(-D_OS_UNIX)
 
 ## Find catkin and any catkin packages

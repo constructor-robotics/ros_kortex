@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.0.2)
 project(kortex_driver)
 
-add_compile_options(-std=c++11)
 add_definitions(-D_OS_UNIX)
 
 option(USE_CONAN "Use the Conan package manager to automatically fetch the Kortex API" OFF)
