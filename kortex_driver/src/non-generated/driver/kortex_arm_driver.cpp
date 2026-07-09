@@ -364,48 +364,54 @@ void KortexArmDriver::verifyProductConfiguration()
         throw new std::runtime_error(error_string);
     }
 
-    // Compare gripper type (EndEffectorType)
+    const std::unordered_map<Kinova::Api::ProductConfiguration::EndEffectorType, std::string> eef_type_to_name = {
+        {Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_UNSPECIFIED, "unspecified"},
+        {Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_NOT_INSTALLED, "not-installed"},
+        {Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_L31_GRIPPER_2F, "gen3_lite_2f"},
+        {Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_ROBOTIQ_2F_85, "robotiq_2f_85"},
+        {Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_ROBOTIQ_2F_140, "robotiq_2f_140"},
+    };
+
+    const auto name_to_eef_type = [&]{
+        std::unordered_map<std::string, Kinova::Api::ProductConfiguration::EndEffectorType> m;
+        for(const auto& [type, name] : eef_type_to_name){
+            m[name] = type;
+        }
+        return m;
+    }();
+
+    const auto gripper_type = product_config.end_effector_type();
+
     if (!isGripperPresent())
     {
-        if (product_config.end_effector_type() != Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_NOT_INSTALLED)
+        if (gripper_type != Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_NOT_INSTALLED)
         {
-            std::string error_string = "The gripper model specified in the launch file doesn't match the detected arm's gripper model, shutting down the node...";
-            ROS_ERROR("%s", error_string.c_str());
-            throw new std::runtime_error(error_string);
+            const std::string error = "No gripper configured, but physical end-effector is present ("
+                                      + eef_type_to_name.at(gripper_type) + "). Shutting down the node...";
+            ROS_ERROR("%s", error.c_str());
+            throw std::runtime_error(error);
         }
+        return;
     }
-    else if (m_gripper_name == "robotiq_2f_85")
+
+    // Validate if the name is known
+    auto expected_type_it = name_to_eef_type.find(m_gripper_name);
+    if (expected_type_it == name_to_eef_type.end())
     {
-        if (product_config.end_effector_type() != Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_ROBOTIQ_2F_85)
-        {
-            std::string error_string = "The gripper model specified in the launch file doesn't match the detected arm's gripper model, shutting down the node...";
-            ROS_ERROR("%s", error_string.c_str());
-            throw new std::runtime_error(error_string);
-        }
+        const std::string error = "The gripper model '" + m_gripper_name + "' specified in the launch file is not supported. Shutting down the node...";
+        ROS_ERROR("%s", error.c_str());
+        throw std::runtime_error(error);
     }
-    else if (m_gripper_name == "robotiq_2f_140")
+
+    // Compare expected with actual
+    Kinova::Api::ProductConfiguration::EndEffectorType expected_type = expected_type_it->second;
+    if (gripper_type != expected_type)
     {
-        if (product_config.end_effector_type() != Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_ROBOTIQ_2F_140)
-        {
-            std::string error_string = "The gripper model specified in the launch file doesn't match the detected arm's gripper model, shutting down the node...";
-            ROS_ERROR("%s", error_string.c_str());
-            throw new std::runtime_error(error_string);
-        }
-    }
-    else if (m_gripper_name == "gen3_lite_2f")
-    {
-        if (product_config.end_effector_type() != Kinova::Api::ProductConfiguration::EndEffectorType::END_EFFECTOR_TYPE_L31_GRIPPER_2F)
-        {
-            std::string error_string = "The gripper model specified in the launch file doesn't match the detected arm's gripper model, shutting down the node...";
-            ROS_ERROR("%s", error_string.c_str());
-            throw new std::runtime_error(error_string);
-        }
-    }
-    else 
-    {
-        std::string error_string = "The gripper model specified in the launch file is not supported, shutting down the node...";
-        ROS_ERROR("%s", error_string.c_str());
-        throw new std::runtime_error(error_string);
+        const std::string error = "Mismatch between configured gripper model ('" + m_gripper_name + "') "
+                                  "and detected hardware model ('" + eef_type_to_name.at(gripper_type) + "'). "
+                                  "Shutting down the node...";
+        ROS_ERROR("%s", error.c_str());
+        throw std::runtime_error(error);
     }
 
     // Find all the devices and print the device ID's
