@@ -164,3 +164,11 @@ if(CATKIN_ENABLE_TESTING)
   target_link_libraries(kortex_arm_driver_func_tests ${catkin_LIBRARIES} kortex_arm_driver_implementation)
   add_dependencies(kortex_arm_driver_func_tests kortex_arm_driver_implementation)
 endif()
+
+install(TARGETS kortex_arm_driver kortex_arm_driver_implementation kortex_driver_generated_files
+  RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+)
+
+install(DIRECTORY launch DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
