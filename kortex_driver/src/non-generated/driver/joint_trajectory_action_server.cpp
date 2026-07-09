@@ -196,11 +196,6 @@ void JointTrajectoryActionServer::goal_received_callback(actionlib::ActionServer
     
     try
     {
-        // Make sure to clear the faults before moving the robot
-        m_base->ClearFaults();
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-
         // Send the trajectory to the robot
         m_base->ExecuteWaypointTrajectory(proto_trajectory);
         set_server_state(ActionServerState::PRE_PROCESSING_PENDING);
