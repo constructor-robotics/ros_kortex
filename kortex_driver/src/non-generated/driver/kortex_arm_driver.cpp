@@ -27,6 +27,7 @@ KortexArmDriver::KortexArmDriver(ros::NodeHandle nh):   m_node_handle(nh),
     // If with a real robot, start the robot-specific stuff
     if (m_is_real_robot)
     {
+        setRealtimeScheduler();
         initApi();
         verifyProductConfiguration();
         initSubscribers();
@@ -272,6 +273,52 @@ void KortexArmDriver::parseRosArguments()
             throw new std::runtime_error(error_string);
         }
     }
+}
+
+void KortexArmDriver::setRealtimeScheduler(){
+    // we expect to run on a RT linux kernel, so we set the scheduler to real-time
+    std::ifstream realtime_file("/sys/kernel/realtime", std::ios::in);
+    bool has_realtime = false;
+    if (realtime_file.is_open())
+    {
+        realtime_file >> has_realtime;
+    }
+    if (!has_realtime)
+    {
+        ROS_ERROR("No real-time kernel detected. Running driver without reliable scheduling.");
+        return;
+    }
+
+    const int max_thread_priority = sched_get_priority_max(SCHED_FIFO);
+    if (max_thread_priority == -1) {
+        ROS_ERROR("Could not get maximum thread priority for main thread. Running driver without reliable scheduling.");
+        return;
+    }
+
+    pthread_t this_thread = pthread_self();
+    struct sched_param params{ .sched_priority = max_thread_priority };
+    int ret = pthread_setschedparam(this_thread, SCHED_FIFO, &params);
+    if (ret != 0)
+    {
+        ROS_ERROR_STREAM("Unsuccessful in setting main thread realtime priority. Error code: " << ret << ". Running driver without reliable scheduling.");
+        return;
+    }
+
+    // Now verify the change
+    int policy = 0;
+    ret = pthread_getschedparam(this_thread, &policy, &params);
+    if (ret != 0)
+    {
+        ROS_ERROR("Couldn't retrieve scheduling parameters after setting them");
+        return;
+    }
+    if (policy != SCHED_FIFO)
+    {
+        ROS_ERROR("Main thread: Scheduling is NOT SCHED_FIFO although it was requested!");
+        return;
+    }
+
+    ROS_INFO_STREAM("set main thread realtime scheduling with priority " << params.sched_priority);
 }
 
 void KortexArmDriver::initApi()

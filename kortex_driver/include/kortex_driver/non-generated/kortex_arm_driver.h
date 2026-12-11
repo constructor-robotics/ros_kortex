@@ -75,6 +75,7 @@ class KortexArmDriver
     ~KortexArmDriver();
 
     void parseRosArguments();
+    void setRealtimeScheduler();
     void initApi();
     void verifyProductConfiguration();
     void initSubscribers();
